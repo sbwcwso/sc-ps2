@@ -28,7 +28,7 @@ public abstract class GraphInstanceTest {
     //     length of vertex label: 0, 1, many
     // set():
     //     edge not in graph, edge already in graph
-    //     weight: 0 (remove), positive
+    //     weight: 0 and edge in graph, 0 and edge not in graph, positive
     //     source vertex not in graph, source vertex already in graph
     //     target vertex not in graph, target vertex already in graph
     //     number of edges in graph: 0, 1, many
@@ -47,7 +47,9 @@ public abstract class GraphInstanceTest {
     // test vertices(), sources(), targets():
     //     on empty graph, on non-empty graph
     //     vertices with: 0, 1, many incident edges
+    //     sources(), targets(): label not in the graph
     //     also test those methods among the test of add(), set(), remove()
+    //     test there is no rep exposure of the returned collections
 
     /**
      * Overridden by implementation-specific test classes.
@@ -180,7 +182,7 @@ public abstract class GraphInstanceTest {
     }
 
     @Test
-    public void testSetRemoveEdge() {
+    public void testSetRemoveEdgeInGraph() {
         Graph<String> g = emptyInstance();
         g.set("A", "B", 7);
 
@@ -198,6 +200,27 @@ public abstract class GraphInstanceTest {
         assertEquals(Collections.emptyMap(), g.sources("A"));
         assertEquals(Collections.emptyMap(), g.targets("B"));
         assertEquals(Collections.emptyMap(), g.sources("B"));
+    }
+
+    @Test
+    public void testSetRemoveEdgeNotInGraph() {
+        Graph<String> g = emptyInstance();
+        g.set("C", "D", 5);
+
+        assertEquals(Set.of("C", "D"), g.vertices());
+        assertEquals(Collections.singletonMap("C", 5), g.sources("D"));
+        assertEquals(Collections.singletonMap("D", 5), g.targets("C"));
+        assertEquals(Collections.emptyMap(), g.sources("C"));
+        assertEquals(Collections.emptyMap(), g.targets("D"));   
+
+        int prevWeight = g.set("A", "B", 0);
+        assertEquals(0, prevWeight);
+
+        assertEquals(Set.of("C", "D"), g.vertices());
+        assertEquals(Collections.singletonMap("C", 5), g.sources("D"));
+        assertEquals(Collections.singletonMap("D", 5), g.targets("C"));
+        assertEquals(Collections.emptyMap(), g.sources("C"));
+        assertEquals(Collections.emptyMap(), g.targets("D"));   
     }
 
     @Test
@@ -221,10 +244,10 @@ public abstract class GraphInstanceTest {
         g.set("A", "B", 4);
         g.set("B", "A", 5);
         assertEquals(Set.of("A", "B"), g.vertices());
-        assertEquals(Collections.singletonMap("A", 5), g.sources("B"));
-        assertEquals(Collections.singletonMap("B", 4), g.sources("A"));
-        assertEquals(Collections.singletonMap("B", 5), g.targets("A"));
-        assertEquals(Collections.singletonMap("A", 4), g.targets("B"));
+        assertEquals(Collections.singletonMap("A", 4), g.sources("B"));
+        assertEquals(Collections.singletonMap("B", 5), g.sources("A"));
+        assertEquals(Collections.singletonMap("B", 4), g.targets("A"));
+        assertEquals(Collections.singletonMap("A", 5), g.targets("B"));
     }
 
     @Test
@@ -457,5 +480,53 @@ public abstract class GraphInstanceTest {
         assertEquals(Collections.emptyMap(), g.sources("A"));
         assertEquals(Collections.emptyMap(), g.targets("A"));
     }
+
+    @Test
+    public void testSourcesTargetsLabelNotInGraph() {
+        Graph<String> g = emptyInstance();
+        g.set("A", "B", 5);
+        assertEquals(Set.of("A", "B"), g.vertices());
+        assertEquals(Collections.emptyMap(), g.sources("C"));
+        assertEquals(Collections.emptyMap(), g.targets("C"));
+    }
+
+    @Test
+    public void testVerticesNoRepExposure() {
+        Graph<String> g = emptyInstance();
+        g.add("a");
+        g.add("b");
+        g.add("c");
+        Set<String> vertices = g.vertices();
+        vertices.add("d"); // attempt to modify the returned set
+        assertFalse(g.vertices().contains("d")); // original graph should not be affected
+        vertices.remove("a"); // attempt to modify the returned set
+        assertTrue(g.vertices().contains("a")); // original graph should not be affected
+    }
+
+    @Test
+    public void testSourcesNoRepExposure() {
+        Graph<String> g = emptyInstance();
+        g.set("a", "b", 1);
+        g.set("c", "b", 2);
+        Map<String, Integer> sources = g.sources("b");
+        sources.put("d", 3); // attempt to modify the returned map
+        assertFalse(g.sources("b").containsKey("d")); // original graph should not be affected
+        sources.remove("a"); // attempt to modify the returned map
+        assertTrue(g.sources("b").containsKey("a")); // original graph should not be affected
+    }
+
+    @Test
+    public void testTargetsNoRepExposure() {
+        Graph<String> g = emptyInstance();
+        g.set("a", "b", 1);
+        g.set("a", "c", 2);
+        Map<String, Integer> targets = g.targets("a");
+        targets.put("d", 3); // attempt to modify the returned map
+        assertFalse(g.targets("a").containsKey("d")); // original graph should not be affected
+        targets.remove("b"); // attempt to modify the returned map
+        assertTrue(g.targets("a").containsKey("b")); // original graph should not be affected
+    }
+
+
     // Other tests for vertices(), sources(), targets() are included in the tests for add(), set(), and remove()
 }
