@@ -12,79 +12,82 @@ import java.util.Set;
 /**
  * An implementation of Graph.
  * 
- * <p>PS2 instructions: you MUST use the provided rep.
+ * <p>
+ * PS2 instructions: you MUST use the provided rep.
  */
-public class ConcreteVerticesGraph implements Graph<String> {
-    
-    private final List<Vertex> vertices = new ArrayList<>();
-    
+public class ConcreteVerticesGraph<L> implements Graph<L> {
+
+    private final List<Vertex<L>> vertices = new ArrayList<>();
+
     // Abstraction function:
-    //   AF(vertices) = a directed graph where the set of vertices is represented by the
-    //                  list of `Vertex` objects in `vertices`. Each `Vertex` object
-    //                  contains its label and maps of incoming and outgoing edges with weights.
+    // AF(vertices) = a directed graph where the set of vertices is represented by
+    // the
+    // list of `Vertex` objects in `vertices`. Each `Vertex` object
+    // contains its label and maps of incoming and outgoing edges with weights.
     // Representation invariant:
-    //   - `vertices` is non-null.
-    //   - Every vertex in `vertices` is non-null.
-    //   - No two vertices in `vertices` have the same label.
-    //   - No edge in any vertex points to a non-existent vertex in the graph.
-    //   - No edge in any vertex has non-positive weight (enforced by Vertex's RI).
-    //   - All edges are represented in both source and target vertices.
-    //   - No repeat edges between the same source and target vertices.
+    // - `vertices` is non-null.
+    // - Every vertex in `vertices` is non-null.
+    // - No two vertices in `vertices` have the same label.
+    // - No edge in any vertex points to a non-existent vertex in the graph.
+    // - No edge in any vertex has non-positive weight (enforced by Vertex's RI).
+    // - All edges are represented in both source and target vertices.
+    // - No repeat edges between the same source and target vertices.
     // Safety from rep exposure:
-    //   - The field `vertices` is private and final.
-    //   - `vertices()` returns a new Set instance, not exposing any internal representation.
-    //   - `sources()` and `targets()` return new Map instances, not exposing any
-    //   - `vertices` and it's elements can only be changed by methods in this class.
-    //   T
-    
+    // - The field `vertices` is private and final.
+    // - `vertices()` returns a new Set instance, not exposing any internal
+    // representation.
+    // - `sources()` and `targets()` return new Map instances, not exposing any
+    // - `vertices` and it's elements can only be changed by methods in this class.
+    // T
+
     public ConcreteVerticesGraph() {
         checkRep();
     }
-    
+
     // checkRep
     void checkRep() {
         assert vertices != null : "vertices cannot be null";
-        Set<String> labels = new java.util.HashSet<>();
-        for (Vertex v : vertices) {
+        Set<L> labels = new java.util.HashSet<>();
+        for (Vertex<L> v : vertices) {
             assert v != null : "vertex cannot be null";
-            String label = v.getLabel();
+            L label = v.getLabel();
             assert !labels.contains(label) : "duplicate vertex label: " + label;
             labels.add(label);
         }
         // check that all edges point to existing vertices
-        for (Vertex v : vertices) {
-            for (String target : v.targets().keySet()) {
+        for (Vertex<L> v : vertices) {
+            for (L target : v.targets().keySet()) {
                 assert labels.contains(target) : "edge points to non-existent vertex: " + target;
             }
-            for (String source : v.sources().keySet()) {
+            for (L source : v.sources().keySet()) {
                 assert labels.contains(source) : "edge points from non-existent vertex: " + source;
             }
         }
     }
-    
+
     @Override
-    public boolean add(String vertex) {
-        for (Vertex v : vertices) {
+    public boolean add(L vertex) {
+        for (Vertex<L> v : vertices) {
             if (v.getLabel().equals(vertex)) {
                 checkRep();
                 return false; // vertex already exists
             }
         }
-        vertices.add(new Vertex(vertex));
+        vertices.add(new Vertex<L>(vertex));
         checkRep();
         return true;
     }
-    
+
     @Override
-    public int set(String source, String target, int weight) {
+    public int set(L source, L target, int weight) {
         if (weight < 0) {
             throw new IllegalArgumentException("weight must be nonnegative");
         }
 
-        Vertex sourceVertex = null;
-        Vertex targetVertex = null;
+        Vertex<L> sourceVertex = null;
+        Vertex<L> targetVertex = null;
 
-        for (Vertex v : vertices) {
+        for (Vertex<L> v : vertices) {
             if (v.getLabel().equals(source)) {
                 sourceVertex = v;
             }
@@ -98,15 +101,14 @@ public class ConcreteVerticesGraph implements Graph<String> {
 
         if (weight > 0) {
             if (sourceVertex == null) {
-                sourceVertex = new Vertex(source);
+                sourceVertex = new Vertex<L>(source);
                 vertices.add(sourceVertex);
             }
             if (targetVertex == null) {
                 if (target.equals(source)) {
                     targetVertex = sourceVertex;
-                }
-                else {
-                    targetVertex = new Vertex(target);
+                } else {
+                    targetVertex = new Vertex<L>(target);
                     vertices.add(targetVertex);
                 }
             }
@@ -127,11 +129,11 @@ public class ConcreteVerticesGraph implements Graph<String> {
             return previousWeight;
         }
     }
-    
+
     @Override
-    public boolean remove(String vertex) {
-        Vertex vertexToRemove = null;
-        for (Vertex v : vertices) {
+    public boolean remove(L vertex) {
+        Vertex<L> vertexToRemove = null;
+        for (Vertex<L> v : vertices) {
             if (v.getLabel().equals(vertex)) {
                 vertexToRemove = v;
                 break;
@@ -145,7 +147,7 @@ public class ConcreteVerticesGraph implements Graph<String> {
         vertices.remove(vertexToRemove);
 
         // Remove all edges to and from this vertex
-        for (Vertex v : vertices) {
+        for (Vertex<L> v : vertices) {
             if (!v.getLabel().equals(vertex)) {
                 v.removeTarget(vertex);
                 v.removeSource(vertex);
@@ -156,21 +158,21 @@ public class ConcreteVerticesGraph implements Graph<String> {
         return true;
 
     }
-    
+
     @Override
-    public Set<String> vertices() {
-        Set<String> vertexLabels = new java.util.HashSet<>();
-        for (Vertex v : vertices) {
+    public Set<L> vertices() {
+        Set<L> vertexLabels = new java.util.HashSet<>();
+        for (Vertex<L> v : vertices) {
             checkRep();
             vertexLabels.add(v.getLabel());
         }
         checkRep();
         return vertexLabels;
     }
-    
+
     @Override
-    public Map<String, Integer> sources(String target) {
-        for (Vertex v : vertices) {
+    public Map<L, Integer> sources(L target) {
+        for (Vertex<L> v : vertices) {
             if (v.getLabel().equals(target)) {
                 checkRep();
                 return new HashMap<>(v.sources());
@@ -179,10 +181,10 @@ public class ConcreteVerticesGraph implements Graph<String> {
         checkRep();
         return new HashMap<>();
     }
-    
+
     @Override
-    public Map<String, Integer> targets(String source) {
-        for (Vertex v : vertices) {
+    public Map<L, Integer> targets(L source) {
+        for (Vertex<L> v : vertices) {
             if (v.getLabel().equals(source)) {
                 checkRep();
                 return new HashMap<>(v.targets());
@@ -191,15 +193,15 @@ public class ConcreteVerticesGraph implements Graph<String> {
         checkRep();
         return new HashMap<>();
     }
-    
+
     // toString()
     /**
      * String representation of this graph.
      * Format:
-     *   "Graph: X vertices
-     *    [Vertex 1 toString]
-     *    [Vertex 2 toString]
-     *    ..."
+     * "Graph: X vertices
+     * [Vertex 1 toString]
+     * [Vertex 2 toString]
+     * ..."
      * where vertices are sorted alphabetically by label.
      * 
      * @return string representation of the graph
@@ -208,19 +210,19 @@ public class ConcreteVerticesGraph implements Graph<String> {
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append(String.format("Graph: %d vertices\n", vertices.size()));
-        
+
         // Sort vertices by label for consistent output
-        List<Vertex> sortedVertices = new ArrayList<>(vertices);
-        sortedVertices.sort((v1, v2) -> v1.getLabel().compareTo(v2.getLabel()));
-        
+        List<Vertex<L>> sortedVertices = new ArrayList<>(vertices);
+        sortedVertices.sort((v1, v2) -> v1.getLabel().toString().compareTo(v2.getLabel().toString()));
+
         // Use each vertex's toString() method
-        for (Vertex v : sortedVertices) {
+        for (Vertex<L> v : sortedVertices) {
             sb.append(v.toString());
         }
-        
+
         return sb.toString();
     }
-    
+
 }
 
 /**
@@ -229,33 +231,35 @@ public class ConcreteVerticesGraph implements Graph<String> {
  * Mutable.
  * This class is internal to the rep of ConcreteVerticesGraph.
  * 
- * <p>PS2 instructions: the specification and implementation of this class is
+ * <p>
+ * PS2 instructions: the specification and implementation of this class is
  * up to you.
  */
-class Vertex {
-    
-    private final String label;
-    private final Map<String, Integer> sources = new HashMap<>();
-    private final Map<String, Integer> targets = new HashMap<>();
-    
+class Vertex<L> {
+
+    private final L label;
+    private final Map<L, Integer> sources = new HashMap<>();
+    private final Map<L, Integer> targets = new HashMap<>();
+
     // Abstraction function:
-    //   vertex with label `label`, incoming edges `sources`, outgoing edges `targets`
+    // vertex with label `label`, incoming edges `sources`, outgoing edges `targets`
     // Representation invariant:
-    //   `label` != null
-    //   `sources` != null
-    //   `targets` != null
-    //    all weights in `sources` and `targets` > 0
+    // `label` != null
+    // `sources` != null
+    // `targets` != null
+    // all weights in `sources` and `targets` > 0
     // Safety from rep exposure:
-    //    `label` are private and final, String is immutable.
-    //    `sources` and `targets` are private and are defensive copied in sources() and target().
-    //    `sources` and `targets` can only be changed by methods in this class.
-    
+    // `label` are private and final, String is immutable.
+    // `sources` and `targets` are private and are defensive copied in sources() and
+    // target().
+    // `sources` and `targets` can only be changed by methods in this class.
+
     // constructor
-    public Vertex(String label) {
+    public Vertex(L label) {
         this.label = label;
         checkRep();
     }
-    
+
     void checkRep() {
         assert label != null : "label cannot be null";
         assert sources != null : "sources cannot be null";
@@ -270,11 +274,12 @@ class Vertex {
 
     /**
      * Add a source edge to this vertex.
+     * 
      * @param source the label of the source vertex
      * @param weight the weight of the edge
      * @return previous weight of the edge, or 0 if there was no such edge
      */
-    public int addSource(String source, int weight) {
+    public int addSource(L source, int weight) {
         Integer previousWeight = sources.put(source, weight);
         checkRep();
         return previousWeight == null ? 0 : previousWeight;
@@ -282,11 +287,12 @@ class Vertex {
 
     /**
      * Add a target edge to this vertex.
+     * 
      * @param target the label of the target vertex
      * @param weight the weight of the edge
      * @return previous weight of the edge, or 0 if there was no such edge
      */
-    public int addTarget(String target, int weight) {
+    public int addTarget(L target, int weight) {
         Integer previousWeight = targets.put(target, weight);
         checkRep();
         return previousWeight == null ? 0 : previousWeight;
@@ -294,10 +300,11 @@ class Vertex {
 
     /**
      * Remove a source edge from this vertex.
+     * 
      * @param source the label of the source vertex
      * @return previous weight of the edge, or 0 if there was no such edge
      */
-    public int removeSource(String source) {
+    public int removeSource(L source) {
         Integer previousWeight = sources.remove(source);
         checkRep();
         return previousWeight == null ? 0 : previousWeight;
@@ -305,46 +312,51 @@ class Vertex {
 
     /**
      * Remove a target edge from this vertex.
+     * 
      * @param target the label of the target vertex
      * @return previous weight of the edge, or 0 if there was no such edge
      */
-    public int removeTarget(String target) {
+    public int removeTarget(L target) {
         Integer previousWeight = targets.remove(target);
         checkRep();
         return previousWeight == null ? 0 : previousWeight;
     }
-    
+
     /**
      * Get the label of this vertex.
+     * 
      * @return the label
      */
-    public String getLabel() {
+    public L getLabel() {
         return label;
     }
 
-    /** 
+    /**
      * Get a copy of the sources map.
+     * 
      * @return a map of source labels to weights
      */
-    public Map<String, Integer> sources() {
+    public Map<L, Integer> sources() {
         return new HashMap<>(sources);
     }
 
     /**
      * Get a copy of the targets map.
+     * 
      * @return a map of target labels to weights
      */
-    public Map<String, Integer> targets() {
+    public Map<L, Integer> targets() {
         return new HashMap<>(targets);
     }
 
-    
     /**
      * String representation of this vertex.
      * Format:
-     *   Vertex [label]:
-     *     Incoming edges: source1 --(weight1)--> [label], source2 --(weight2)--> [label], ...
-     *     Outgoing edges: [label] --(weight1)--> target1, [label] --(weight2)--> target2, ...
+     * Vertex [label]:
+     * Incoming edges: source1 --(weight1)--> [label], source2 --(weight2)-->
+     * [label], ...
+     * Outgoing edges: [label] --(weight1)--> target1, [label] --(weight2)-->
+     * target2, ...
      * Sources and targets are sorted alphabetically.
      * 
      * @return string representation
@@ -353,9 +365,12 @@ class Vertex {
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append("Vertex [").append(label).append("]:\n");
-        
+
         // Incoming edges (sources)
-        List<String> sortedSources = new ArrayList<>(sources.keySet());
+        List<String> sortedSources = new ArrayList<>();
+        for (L source : sources.keySet()) {
+            sortedSources.add(source.toString());
+        }
         sortedSources.sort(String::compareTo);
         sb.append("  Incoming edges: ");
         if (sortedSources.isEmpty()) {
@@ -363,15 +378,18 @@ class Vertex {
         } else {
             List<String> incomingEdges = new ArrayList<>();
             for (String source : sortedSources) {
-                incomingEdges.add(String.format("%s --(%d)--> %s", 
-                                               source, sources.get(source), label));
+                incomingEdges.add(String.format("%s --(%d)--> %s",
+                        source, sources.get(source), label));
             }
             sb.append(String.join(", ", incomingEdges));
         }
         sb.append("\n");
-        
+
         // Outgoing edges (targets)
-        List<String> sortedTargets = new ArrayList<>(targets.keySet());
+        List<String> sortedTargets = new ArrayList<>();
+        for (L target : targets.keySet()) {
+            sortedTargets.add(target.toString());
+        }
         sortedTargets.sort(String::compareTo);
         sb.append("  Outgoing edges: ");
         if (sortedTargets.isEmpty()) {
@@ -379,13 +397,13 @@ class Vertex {
         } else {
             List<String> outgoingEdges = new ArrayList<>();
             for (String target : sortedTargets) {
-                outgoingEdges.add(String.format("%s --(%d)--> %s", 
-                                               label, targets.get(target), target));
+                outgoingEdges.add(String.format("%s --(%d)--> %s",
+                        label, targets.get(target), target));
             }
             sb.append(String.join(", ", outgoingEdges));
         }
         sb.append("\n");
-        
+
         return sb.toString();
     }
 }
