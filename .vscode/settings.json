@@ -6,5 +6,9 @@
         ]
     },
     "java.import.maven.enabled": true,
-    "java.import.gradle.enabled": false
+    "java.import.gradle.enabled": false,
+    "cSpell.words": [
+        "Mugar",
+        "startrek"
+    ]
 }
